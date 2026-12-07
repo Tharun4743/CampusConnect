@@ -1,9 +1,11 @@
 # CampusConnect — Institutional Student Recruitment & Placement Intelligence Portal
 
-[![React](https://img.shields.io/badge/Frontend-React_18-61DAFB?style=flat-square&logo=react)](https://react.dev/)
-[![Node.js](https://img.shields.io/badge/Backend-Node.js_Express-339933?style=flat-square&logo=node.js)](https://nodejs.org/)
-[![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-336791?style=flat-square&logo=postgresql)](https://www.postgresql.org/)
-[![Tailwind CSS](https://img.shields.io/badge/UI-Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
+[![React](https://img.shields.io/badge/Frontend-React_19-61DAFB?style=flat-square&logo=react)](https://react.dev/)
+[![Node.js](https://img.shields.io/badge/Backend-Node.js_Express_4-339933?style=flat-square&logo=node.js)](https://nodejs.org/)
+[![PostgreSQL](https://img.shields.io/badge/Database-Supabase_PostgreSQL-336791?style=flat-square&logo=postgresql)](https://www.postgresql.org/)
+[![Socket.IO](https://img.shields.io/badge/Realtime-Socket.IO_4.8-010101?style=flat-square&logo=socketdotio)](https://socket.io/)
+[![Gemini AI](https://img.shields.io/badge/ATS_AI-Google_Gemini-4285F4?style=flat-square&logo=google)](https://ai.google.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/UI-Tailwind_CSS_v4-06B6D4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
 [![Internship](https://img.shields.io/badge/Internship-Neura_Global-8b5cf6?style=flat-square&logo=shield&logoColor=white)](#)
 [![License](https://img.shields.io/badge/License-Proprietary_%2F_Permission_Required-red?style=flat-square)](LICENSE.md)
 
@@ -11,68 +13,79 @@
 > **Neura Global Full Stack Internship Flagship Project**  
 > Architected and engineered by **Tharunkumar K** during his **Full Stack Development Internship** at **Neura Global** (Internship Certificate ID: `NG/SIP/2026/015`, Period: 01.06.2026 to 30.06.2026).
 
-**CampusConnect** is a comprehensive full-stack institutional placement and campus recruitment portal designed to manage university career placement drives, student resume indexing, company tier eligibility filters, and interview stage tracking with end-to-end data security and real-time candidate status updates.
+**CampusConnect** is a comprehensive full-stack institutional placement and campus recruitment portal built with **React 19**, **Vite 6**, **Express 4**, **Socket.IO 4.8**, **Supabase PostgreSQL (19 tables)**, **Google Gemini ATS resume analysis**, **Google OAuth 2.0**, and **2FA Email OTP**, designed to manage university career placement drives, student resume indexing, eligibility filtering, and interview stage tracking.
 
 ---
 
 ## Problem Statement & Context
+
 College placement offices face massive administrative friction during annual recruitment seasons:
 - **Eligibility Filter Complexity**: Manually filtering thousands of students across CGPA thresholds, backlogs, department branches, and placement history is error-prone and time-consuming.
 - **Communication Breakdown**: Students miss interview notifications, drive schedules, and offer letter submission deadlines when relying on WhatsApp groups and notice boards.
-- **Data Inconsistency**: Disorganized student resume updates lead to recruiters receiving outdated candidate CVs.
+- **Data Inconsistency**: Disorganized student resume updates and lack of automated ATS scoring make screening slow and inconsistent.
 
 ---
 
 ## Existing Solutions & Critical Gaps
+
 | Traditional Placement Office | CampusConnect Platform |
 | :--- | :--- |
-| Manual Excel spreadsheets with 1000+ student rows | Dynamic query filtering with multi-criteria eligibility validation |
-| WhatsApp announcements with frequent message burial | Real-time push alerts, calendar scheduling, and automated email dispatches |
-| Disconnected resumes stored across personal Google Drives | Centralized Cloudinary storage with version-controlled resume PDFs |
+| Manual Excel spreadsheets with student rows | Dynamic multi-criteria eligibility filtering (`POST /api/jobs/*`, TPO approval queues) |
+| WhatsApp announcements with frequent message burial | Real-time Socket.IO `notification` pushes & transactional OTP/alert emails (Resend / SendGrid / SMTP) |
+| Disconnected resumes stored across personal Google Drives | Centralized Cloudinary CDN storage (with `/uploads` fallback) + Gemini ATS resume scoring |
 
 ---
 
 ## Proposed Solution & Architectural Innovation
+
 CampusConnect provides a **Unified Placement Management System**:
-- **Automated Eligibility Engine**: Allows placement officers to define job criteria (Min CGPA, 0 active backlogs, CS/IT departments) and automatically qualifies eligible cohorts in one click.
-- **Granular RBAC Portals**: Dedicated, isolated workspaces for Placement Officers, Corporate Recruiters, and Student Applicants.
-- **Drive Lifecycle Tracker**: Tracks recruitment stages from Round 1 (Aptitude) to Round 2 (Coding) and Final Interview with real-time pass/fail status updates.
-- **Verified Profile Repositories**: Stores validated academic credentials, GitHub portfolios, and resume PDFs.
+- **Automated Eligibility & ATS Engine**: Placement officers configure job criteria and review pending drives, while `/api/ats/scan` extracts PDF/DOCX resumes (`pdf-parse` & `mammoth`) and scores ATS readiness using `@google/generative-ai`.
+- **Granular 4-Role RBAC Portals**: Dedicated, isolated workspaces for `admin`, `tpo` (Training & Placement Officer), `hr` (Corporate Recruiter), and `student` candidates.
+- **Drive Lifecycle & Socket.IO Tracker**: Tracks recruitment stages from applications to scheduled interviews and formal offers with real-time Socket.IO notification streams (`server/socket.ts`).
+- **Dual-Factor Auth & Google SSO**: Combines `httpOnly` JWT session cookies (7-day expiry), Google OAuth 2.0 ID-token verification (`oauth2.googleapis.com/tokeninfo`), email 2FA OTP verification, Same-Origin CSRF guards, and Express rate limiting.
 
 ---
 
 ## Technical Approach & System Architecture
+
 ```mermaid
 flowchart TD
-    Officer["Placement Officer"] --> AdminPanel["Admin Governance Portal"]
-    Recruiter["Corporate Recruiter"] --> RecruiterPanel["Recruiter Drive Manager"]
-    Student["Student Candidate"] --> StudentDashboard["Student Job Application Portal"]
-    
-    AdminPanel & RecruiterPanel & StudentDashboard --> API["Express.js REST API Layer"]
-    API --> Auth["JWT Session & RBAC Gatekeeper"]
-    Auth --> ServiceLayer["Placement Services & Eligibility Engine"]
-    ServiceLayer --> DB[("PostgreSQL Database")]
+    Admin["System Admin"] --> AdminPortal["Admin Governance & Audit Logs Portal"]
+    Officer["TPO Officer"] --> TpoPortal["TPO Approval & Cohort Portal"]
+    Recruiter["Corporate HR"] --> HrPortal["HR Drive & Applicant Manager"]
+    Student["Student Candidate"] --> StudentPortal["Student Portal & ATS Scanner"]
+
+    AdminPortal --> API["Express.js REST + Socket.IO Gateway"]
+    TpoPortal --> API
+    HrPortal --> API
+    StudentPortal --> API
+
+    API --> Auth["JWT Cookie + CSRF Guard + 2FA OTP / Google OAuth"]
+    Auth --> Services["Placement Routes, ATS Gemini Engine & Notification Push"]
+    Services --> DB[("Supabase PostgreSQL — 19 Tables")]
+    Services --> Media["Cloudinary CDN / Local Uploads"]
 ```
 
 ### Component Deep-Dive & Execution Flow
-1. **Deterministic Data Pipeline**: Ingestion and validation pipelines execute with strict schema validation, cryptographic assertions, and decoupled asynchronous job queues.
-2. **State Transition Integrity**: Every critical business state change is governed by an immutable finite state machine pattern with atomic database transactions.
-3. **Resilience & Fault Tolerance**: Failover mechanisms, circuit breakers, and bounded retry intervals ensure zero operational disruption during network anomalies.
+
+1. **Auth, OAuth & Security Middleware (`server/routes/auth.ts`, `server/utils/sendOtp.ts`)**: Issues signed `httpOnly` JWT cookies (`7d`), validates Google OAuth tokens against `oauth2.googleapis.com/tokeninfo`, dispatches email OTPs via Resend/SendGrid/Nodemailer SMTP, and protects mutations with Same-Origin checks, `helmet`, and `express-rate-limit`.
+2. **Gemini ATS & Document Pipeline (`api/ats/*`, `api/documents/*`)**: Accepts uploaded PDF/DOCX resumes via `multer`, extracts raw text with `pdf-parse` and `mammoth`, stores validated media via Cloudinary (`cloudinary` v2 with local `/uploads` fallback), and evaluates ATS fit with Google Gemini (`@google/generative-ai`).
+3. **Real-Time Recruitment Telemetry (`server/socket.ts`, `server/lib/postgresql.ts`)**: Authenticates Socket.IO handshakes via JWT, pushes live interview and offer `notification` events, and persists 19 normalized tables in Supabase PostgreSQL (`SUPABASE_SCHEMA.sql`).
 
 ---
 
 ## Quantifiable Impact & Measurable Benefits
-- **90% Reduction in Drive Setup Time**: Placement coordinators configure and publish campus drives in under 3 minutes.
-- **Zero Eligibility Errors**: Automated database checks eliminate human errors in candidate shortlisting.
-- **Real-Time Notification Delivery**: Integrated transactional notifications ensure candidates receive drive updates instantaneously.
+
+- **Streamlined Drive Approval & Shortlisting**: Replaces ad-hoc spreadsheets with structured TPO job moderation (`tpo/jobs/pending`) and recruiter applicant pipelines (`hr/jobs/:id/applicants`).
+- **Automated Resume Quality Feedback**: Gives student candidates direct ATS compatibility analysis inside `/api/ats/my-score` prior to placement drives.
+- **Instant Candidate & Coordinator Alerts**: Delivers interview, offer, and approval updates live over authenticated Socket.IO connections alongside transactional email alerts.
 
 ---
 
 ## Feasibility, Operational Viability & Scalability
-- **Tech Stack**: Built on lightweight React and Express with enterprise PostgreSQL, ensuring high reliability during peak drive enrollment.
-- **Security**: Password hashing via Bcrypt, JWT tokens with short expiry, and strict parameterized SQL queries.
 
----
+- **Tech Stack**: Built on React 19, Vite 6, React Query (`@tanstack/react-query`), Tailwind CSS v4, Express 4, Socket.IO 4.8, and Supabase PostgreSQL (`render.yaml` & `run.bat` ready).
+- **Security**: Passwords hashed with `bcryptjs`, `httpOnly` JWT cookies, in-memory `node-cache`, parameterized Supabase queries, and HTTP security headers via `helmet`.
 
 ---
 
@@ -85,19 +98,19 @@ flowchart TD
     <td>
       <h3 itemprop="name">Tharunkumar K</h3>
       <p>
-        <b itemprop="jobTitle">Full Stack Developer & AI Systems Engineer</b> | <b>V.S.B. Engineering College (VSBEC)</b><br/>
+        <b itemprop="jobTitle">Full-Stack Systems Engineer &amp; AI/ML Developer</b> | <b>V.S.B. Engineering College (VSBEC)</b><br/>
         🎓 <b>B.Tech in Information Technology</b> — <b>V.S.B. Engineering College, Karur</b> (Batch 2024–2028)<br/>
-        💼 <b>Full Stack Development Intern</b> — <b>Neura Global</b> (Certificate ID: <code>NG/SIP/2026/015</code>)<br/>
-        🏆 <b>2× Hackathon Winner</b> | 🥇 <b>CODE THUGS 2K26</b> | 🥉 <b>Neural Minds</b><br/>
-        🇮🇳 <b>India Innovates 2026 & Odoo × NMIT 2026 Finalist</b> | 🚀 <b>SIH 2025 & 2026 Top 50</b><br/>
-        🌟 Recognized for <b>Best GitHub Profile & Top Developer</b> @ <b>V.S.B. ENGINEERING COLLEGE</b>
+        💼 <b>Full-Stack Engineering Intern</b> — <b>Neura Global</b> (Certificate ID: <code>NG/SIP/2026/015</code>) · <b>Software Intern</b> — <b>Infosys Springboard</b><br/>
+        🏆 <b>1st Place Winner</b> — <b>Code Thugs 2K26</b> | 🥉 <b>3rd Prize</b> — <b>Neural Minds AI/ML Hackathon</b><br/>
+        🇮🇳 <b>National Finalist</b> — <b>Odoo × NMIT 2026 &amp; India Innovates 2026</b> | 🚀 <b>SIH 2025 &amp; 2026 Top 50 Nominee</b>
       </p>
       <p>
-        🚀 <b>Top Flagship Engineering Projects:</b><br/>
-        • 🏛️ <b>TaskManager (VSBEC IT Vault)</b> — Institutional Task Governance & LeetCode/GitHub Sync &nbsp;<a href="https://github.com/Tharun4743/Taskmanager"><img src="https://img.shields.io/badge/Code-181717?style=flat-square&logo=github&logoColor=white" alt="Code" /></a>&nbsp;<a href="https://it-taskmanager.vercel.app/"><img src="https://img.shields.io/badge/Live_Demo-10B981?style=flat-square&logo=vercel&logoColor=white" alt="Live Demo" /></a><br/>
-        • 🧠 <b>AURA</b> — Air-Gapped Local Multimodal RAG Engine & Offline AI Assistant &nbsp;<a href="https://github.com/Tharun4743/AURA"><img src="https://img.shields.io/badge/Code-181717?style=flat-square&logo=github&logoColor=white" alt="Code" /></a><br/>
-        • 🪖 <b>Smart Helmet IoT</b> — SIH Top 50 Dual-Unit Motorcycle Accident Prevention System &nbsp;<a href="https://github.com/Tharun4743/AGILE-INNOVATORS-smart-helmet-"><img src="https://img.shields.io/badge/Code-181717?style=flat-square&logo=github&logoColor=white" alt="Code" /></a><br/>
-        • ⚡ <b>GOAT-CE</b> — Isolated Distributed Multi-Language Code Execution Sandbox &nbsp;<a href="https://github.com/Tharun4743/GOAT-CE"><img src="https://img.shields.io/badge/Code-181717?style=flat-square&logo=github&logoColor=white" alt="Code" /></a>
+        🚀 <b>Flagship Engineering Systems:</b><br/>
+        • ⚡ <b>GOAT Code Editor (GOAT-CE)</b> — Real-Time Collaborative Web IDE, WebRTC Voice Mesh &amp; AI &nbsp;<a href="https://github.com/Tharun4743/GOAT-CE"><img src="https://img.shields.io/badge/Code-181717?style=flat-square&logo=github&logoColor=white" alt="Code" /></a>&nbsp;<a href="https://goatcode-editor.onrender.com"><img src="https://img.shields.io/badge/Live_Demo-10B981?style=flat-square&logo=vercel&logoColor=white" alt="Live Demo" /></a><br/>
+        • 🏛️ <b>VSBEC IT Vault (TaskManager)</b> — Institutional Task Governance, Coding Sandbox &amp; LeetCode/GitHub Sync &nbsp;<a href="https://github.com/Tharun4743/taskmanager"><img src="https://img.shields.io/badge/Code-181717?style=flat-square&logo=github&logoColor=white" alt="Code" /></a>&nbsp;<a href="https://taskmanagervsbec.vercel.app/"><img src="https://img.shields.io/badge/Live_Demo-10B981?style=flat-square&logo=vercel&logoColor=white" alt="Live Demo" /></a><br/>
+        • 🔍 <b>FINDORA AI</b> — 6-Signal Campus Lost &amp; Found Intelligence Network &amp; Telegram Bot &nbsp;<a href="https://github.com/Tharun4743/findora-ai"><img src="https://img.shields.io/badge/Code-181717?style=flat-square&logo=github&logoColor=white" alt="Code" /></a>&nbsp;<a href="https://findoravsbec.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-10B981?style=flat-square&logo=vercel&logoColor=white" alt="Live Demo" /></a><br/>
+        • 🧠 <b>TK-Vault (AURA)</b> — Sovereign Document Intelligence &amp; Air-Gapped Local RAG Engine &nbsp;<a href="https://github.com/Tharun4743/TK-Vault"><img src="https://img.shields.io/badge/Code-181717?style=flat-square&logo=github&logoColor=white" alt="Code" /></a><br/>
+        • 🛡️ <b>SecureMailScope</b> — AI-Assisted Cryptographic Email Security Posture Engine &amp; MV3 Extension &nbsp;<a href="https://github.com/Tharun4743/SecureMailScope"><img src="https://img.shields.io/badge/Code-181717?style=flat-square&logo=github&logoColor=white" alt="Code" /></a>
       </p>
       <p>
         <a href="https://tharunkumark4743.netlify.app/"><img src="https://img.shields.io/badge/Portfolio-0284c7?style=flat-square&logo=googlechrome&logoColor=white" alt="Portfolio" /></a>&nbsp;
