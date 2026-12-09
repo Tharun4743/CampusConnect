@@ -1,3 +1,5 @@
+<div align="center">
+
 # CampusConnect — Institutional Student Recruitment & Placement Intelligence Portal
 
 [![React](https://img.shields.io/badge/Frontend-React_19-61DAFB?style=flat-square&logo=react)](https://react.dev/)
@@ -15,9 +17,12 @@
 
 **CampusConnect** is a comprehensive full-stack institutional placement and campus recruitment portal built with **React 19**, **Vite 6**, **Express 4**, **Socket.IO 4.8**, **Supabase PostgreSQL (19 tables)**, **Google Gemini ATS resume analysis**, **Google OAuth 2.0**, and **2FA Email OTP**, designed to manage university career placement drives, student resume indexing, eligibility filtering, and interview stage tracking.
 
+
+</div>
+
 ---
 
-## Problem Statement & Context
+## 1. 📌 Problem Statement & Context
 
 College placement offices face massive administrative friction during annual recruitment seasons:
 - **Eligibility Filter Complexity**: Manually filtering thousands of students across CGPA thresholds, backlogs, department branches, and placement history is error-prone and time-consuming.
@@ -26,7 +31,7 @@ College placement offices face massive administrative friction during annual rec
 
 ---
 
-## Existing Solutions & Critical Gaps
+## 2. 🔍 Existing Solutions & Critical Gaps
 
 | Traditional Placement Office | CampusConnect Platform |
 | :--- | :--- |
@@ -36,7 +41,7 @@ College placement offices face massive administrative friction during annual rec
 
 ---
 
-## Proposed Solution & Architectural Innovation
+## 3. 💡 Proposed Solution & Architectural Innovation
 
 CampusConnect provides a **Unified Placement Management System**:
 - **Automated Eligibility & ATS Engine**: Placement officers configure job criteria and review pending drives, while `/api/ats/scan` extracts PDF/DOCX resumes (`pdf-parse` & `mammoth`) and scores ATS readiness using `@google/generative-ai`.
@@ -46,7 +51,7 @@ CampusConnect provides a **Unified Placement Management System**:
 
 ---
 
-## Technical Approach & System Architecture
+## 4. ⚙️ Technical Approach & System Architecture
 
 ```mermaid
 flowchart TD
@@ -66,7 +71,7 @@ flowchart TD
     Services --> Media["Cloudinary CDN / Local Uploads"]
 ```
 
-### Component Deep-Dive & Execution Flow
+### 📐 High-Level Architectural Flowchart:
 
 1. **Auth, OAuth & Security Middleware (`server/routes/auth.ts`, `server/utils/sendOtp.ts`)**: Issues signed `httpOnly` JWT cookies (`7d`), validates Google OAuth tokens against `oauth2.googleapis.com/tokeninfo`, dispatches email OTPs via Resend/SendGrid/Nodemailer SMTP, and protects mutations with Same-Origin checks, `helmet`, and `express-rate-limit`.
 2. **Gemini ATS & Document Pipeline (`api/ats/*`, `api/documents/*`)**: Accepts uploaded PDF/DOCX resumes via `multer`, extracts raw text with `pdf-parse` and `mammoth`, stores validated media via Cloudinary (`cloudinary` v2 with local `/uploads` fallback), and evaluates ATS fit with Google Gemini (`@google/generative-ai`).
@@ -74,7 +79,7 @@ flowchart TD
 
 ---
 
-## Quantifiable Impact & Measurable Benefits
+## 5. 📈 Quantifiable Impact & Measurable Benefits
 
 - **Streamlined Drive Approval & Shortlisting**: Replaces ad-hoc spreadsheets with structured TPO job moderation (`tpo/jobs/pending`) and recruiter applicant pipelines (`hr/jobs/:id/applicants`).
 - **Automated Resume Quality Feedback**: Gives student candidates direct ATS compatibility analysis inside `/api/ats/my-score` prior to placement drives.
@@ -82,7 +87,7 @@ flowchart TD
 
 ---
 
-## Feasibility, Operational Viability & Scalability
+## 6. 🚀 Feasibility, Operational Viability & Scalability
 
 - **Tech Stack**: Built on React 19, Vite 6, React Query (`@tanstack/react-query`), Tailwind CSS v4, Express 4, Socket.IO 4.8, and Supabase PostgreSQL (`render.yaml` & `run.bat` ready).
 - **Security**: Passwords hashed with `bcryptjs`, `httpOnly` JWT cookies, in-memory `node-cache`, parameterized Supabase queries, and HTTP security headers via `helmet`.
